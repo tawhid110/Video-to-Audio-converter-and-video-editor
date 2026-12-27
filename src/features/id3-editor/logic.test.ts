@@ -19,7 +19,7 @@ test('browser-id3-writer round-trips cleanly with parseId3v2Tags', () => {
   const writer = new ID3Writer(rawMp3.buffer);
   writer
     .setFrame('TIT2', 'Midnight Tape')
-    .setFrame('TPE1', ['LocalMedia Studio'])
+    .setFrame('TPE1', ['Offline Studio'])
     .setFrame('TALB', 'Offline Sessions')
     .setFrame('TYER', 2026)
     .setFrame('TRCK', '1/8')
@@ -30,7 +30,7 @@ test('browser-id3-writer round-trips cleanly with parseId3v2Tags', () => {
   const parsed = parseId3v2Tags(tagged);
 
   assert.equal(parsed.tags.title, 'Midnight Tape');
-  assert.equal(parsed.tags.artist, 'LocalMedia Studio');
+  assert.equal(parsed.tags.artist, 'Offline Studio');
   assert.equal(parsed.tags.album, 'Offline Sessions');
   assert.equal(parsed.tags.year, '2026');
   assert.equal(parsed.tags.track, '1/8');

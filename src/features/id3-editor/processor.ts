@@ -60,7 +60,7 @@ export async function writeId3TagsToMp3(
     if (form.track.trim()) writer.setFrame('TRCK', form.track.trim());
     if (form.genre.trim()) writer.setFrame('TCON', [form.genre.trim()]);
     if (form.comment.trim()) {
-      writer.setFrame('COMM', {description: 'LocalMedia', text: form.comment.trim()});
+      writer.setFrame('COMM', {description: 'Offline Studio', text: form.comment.trim()});
     }
     if (coverArt && coverArt.bytes.byteLength > 0) {
       writer.setFrame('APIC', {
@@ -94,7 +94,7 @@ export async function createSampleMp3AndCover(): Promise<{mp3File: File; coverFi
   const writer = new ID3Writer(mp3Bytes.buffer);
   writer
     .setFrame('TIT2', 'Untitled Studio Sketch')
-    .setFrame('TPE1', ['LocalMedia Archive'])
+    .setFrame('TPE1', ['Offline Studio'])
     .setFrame('TALB', 'Field Recordings Vol. 1')
     .setFrame('TYER', 2026)
     .setFrame('TCON', ['Ambient']);

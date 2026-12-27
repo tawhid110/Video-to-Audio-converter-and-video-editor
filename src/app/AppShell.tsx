@@ -90,8 +90,8 @@ export const AppShell: React.FC = () => {
                 }}
                 className="flex items-center gap-2.5 text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 dark:text-white"
               >
-                <img src="/icon.svg" alt="" className="h-7 w-7 rounded-lg" />
-                <span>LocalMedia</span>
+                <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="h-7 w-7 rounded-lg" />
+                <span>Offline Studio</span>
               </a>
             ) : (
               <div className="flex min-w-0 items-center gap-2.5">
@@ -266,7 +266,7 @@ export const AppShell: React.FC = () => {
           activeView === 'home' ? 'hidden pb-3 pt-0 sm:block' : 'pb-8 pt-2'
         }`}
       >
-        100% client-side browser processing · Zero file uploads · Works offline
+        No ads · 100% browser processing · No file uploads · Works offline after assets load
       </footer>
 
       <OfflineBanner />

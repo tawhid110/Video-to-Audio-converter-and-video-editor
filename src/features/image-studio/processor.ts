@@ -136,7 +136,7 @@ export async function createSampleImageFiles(): Promise<File[]> {
     ctx.fillText(spec.label, 96, spec.h - 140);
     ctx.fillStyle = 'rgba(248,250,252,0.72)';
     ctx.font = '400 28px monospace';
-    ctx.fillText(`${spec.w} x ${spec.h} PNG · LocalMedia Sample`, 96, spec.h - 88);
+    ctx.fillText(`${spec.w} x ${spec.h} PNG · Offline Studio Sample`, 96, spec.h - 88);
 
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (blob) {

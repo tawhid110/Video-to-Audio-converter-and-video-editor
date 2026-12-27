@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "react-example",
+      "name": "offline-studio",
       "dependencies": {
         "@ffmpeg/core": "^0.13.0",
         "@ffmpeg/ffmpeg": "^0.13.0",

@@ -155,7 +155,7 @@ export function useImageStudio() {
     try {
       await exportEntriesAsZip(
         completed.map((item) => ({filename: item.outputFilename!, blob: item.outputBlob!})),
-        `localmedia-images-${options.format}.zip`,
+        `offline-studio-images-${options.format}.zip`,
       );
     } catch (error) {
       setErrorMessage(logFeatureError('image-studio', 'downloadZip', error));

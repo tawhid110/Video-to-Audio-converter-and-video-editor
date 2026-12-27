@@ -100,7 +100,7 @@ export async function mergeVideoClips(
     return {
       blob,
       url,
-      fileName: `localmedia-merged-${clips.length}clips.${options.format}`,
+      fileName: `offline-studio-merged-${clips.length}clips.${options.format}`,
       size: blob.size,
       clipCount: clips.length,
       estimatedDurationSec: calculateTotalVideoDuration(clips),
