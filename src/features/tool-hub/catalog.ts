@@ -18,7 +18,7 @@ export const HERO_SIDE_TILES: readonly HubTileItem[] = [
     label: 'Audio Cutter',
     toolId: 'audio',
     icon: 'audio-cutter',
-    accentClass: 'text-sky-400',
+    accentClass: 'text-emerald-600 dark:text-emerald-300',
     preset: {
       audioFormat: 'mp3',
       audioSpeed: 1,
@@ -30,7 +30,7 @@ export const HERO_SIDE_TILES: readonly HubTileItem[] = [
     label: 'Video Cutter',
     toolId: 'video',
     icon: 'video-cutter',
-    accentClass: 'text-blue-400',
+    accentClass: 'text-sky-600 dark:text-sky-300',
     preset: {
       videoMode: 'trim',
     },
@@ -47,14 +47,14 @@ export const HUB_SECTIONS: readonly HubCategorySection[] = [
         label: 'Video Merger',
         toolId: 'video-merger',
         icon: 'video-merger',
-        accentClass: 'text-sky-400',
+        accentClass: 'text-blue-600 dark:text-blue-300',
       },
       {
         id: 'video-converter',
         label: 'Video Converter',
         toolId: 'video',
         icon: 'video-converter',
-        accentClass: 'text-cyan-300',
+        accentClass: 'text-emerald-600 dark:text-emerald-300',
         preset: {
           videoMode: 'compress',
           videoCrf: 24,
@@ -67,7 +67,7 @@ export const HUB_SECTIONS: readonly HubCategorySection[] = [
         label: 'Video Speed',
         toolId: 'video',
         icon: 'video-speed',
-        accentClass: 'text-blue-400',
+        accentClass: 'text-sky-600 dark:text-sky-300',
         preset: {
           videoMode: 'speed',
           videoSpeed: 1.5,
@@ -78,7 +78,7 @@ export const HUB_SECTIONS: readonly HubCategorySection[] = [
         label: 'Video Compressor',
         toolId: 'video',
         icon: 'video-compressor',
-        accentClass: 'text-indigo-300',
+        accentClass: 'text-blue-600 dark:text-blue-300',
         preset: {
           videoMode: 'compress',
           videoCrf: 28,
@@ -97,14 +97,14 @@ export const HUB_SECTIONS: readonly HubCategorySection[] = [
         label: 'Audio Merger',
         toolId: 'audio-merger',
         icon: 'audio-merger',
-        accentClass: 'text-sky-400',
+        accentClass: 'text-emerald-600 dark:text-emerald-300',
       },
       {
         id: 'audio-converter',
         label: 'Audio Converter',
         toolId: 'audio',
         icon: 'audio-converter',
-        accentClass: 'text-cyan-300',
+        accentClass: 'text-sky-600 dark:text-sky-300',
         preset: {
           audioFormat: 'mp3',
           audioSpeed: 1,
@@ -116,7 +116,7 @@ export const HUB_SECTIONS: readonly HubCategorySection[] = [
         label: 'Audio Speed',
         toolId: 'audio',
         icon: 'audio-speed',
-        accentClass: 'text-blue-400',
+        accentClass: 'text-blue-600 dark:text-blue-300',
         preset: {
           audioFormat: 'wav',
           audioSpeed: 1.25,
@@ -128,7 +128,7 @@ export const HUB_SECTIONS: readonly HubCategorySection[] = [
         label: 'Set Ringtone',
         toolId: 'audio',
         icon: 'set-ringtone',
-        accentClass: 'text-indigo-300',
+        accentClass: 'text-emerald-600 dark:text-emerald-300',
         preset: {
           audioFormat: 'mp3',
           audioSpeed: 1,
@@ -146,7 +146,7 @@ export const HUB_SECTIONS: readonly HubCategorySection[] = [
         label: 'Batch Images',
         toolId: 'images',
         icon: 'batch-images',
-        accentClass: 'text-sky-400',
+        accentClass: 'text-sky-600 dark:text-sky-300',
         preset: {
           imageFormat: 'webp',
           imageResizeMode: 'original',
@@ -157,7 +157,7 @@ export const HUB_SECTIONS: readonly HubCategorySection[] = [
         label: 'Video to GIF',
         toolId: 'video',
         icon: 'video-gif',
-        accentClass: 'text-cyan-300',
+        accentClass: 'text-emerald-600 dark:text-emerald-300',
         preset: {
           videoMode: 'gif',
         },
@@ -167,14 +167,14 @@ export const HUB_SECTIONS: readonly HubCategorySection[] = [
         label: 'MP3 Tag Editor',
         toolId: 'id3',
         icon: 'mp3-tags',
-        accentClass: 'text-blue-400',
+        accentClass: 'text-blue-600 dark:text-blue-300',
       },
       {
         id: 'file-inspector',
         label: 'Media Inspector',
         toolId: 'inspector',
         icon: 'file-inspector',
-        accentClass: 'text-indigo-300',
+        accentClass: 'text-sky-600 dark:text-sky-300',
       },
     ],
   },

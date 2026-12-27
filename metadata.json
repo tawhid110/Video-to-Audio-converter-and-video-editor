@@ -1,6 +1,0 @@
-{
-  "name": "LocalMedia",
-  "description": "Offline-first browser media toolkit for batch image conversion, audio trimming and encoding, video compression, MP3 ID3 tag editing, and local file inspection.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

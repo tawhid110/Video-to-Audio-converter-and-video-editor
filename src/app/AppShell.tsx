@@ -76,29 +76,31 @@ export const AppShell: React.FC = () => {
             )}
           </div>
 
-          <nav
-            aria-label="Quick tool navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
-          >
-            {topBarItems.map((item) => {
-              const active = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => handleLaunchTool(item.id)}
-                  className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'text-blue-600 underline decoration-2 underline-offset-8 dark:text-sky-400'
-                      : 'hover:text-blue-600 dark:hover:text-sky-300'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
+          {activeView !== 'home' && (
+            <nav
+              aria-label="Quick tool navigation"
+              className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
+            >
+              {topBarItems.map((item) => {
+                const active = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => handleLaunchTool(item.id)}
+                    className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'text-blue-600 underline decoration-2 underline-offset-8 dark:text-sky-400'
+                        : 'hover:text-blue-600 dark:hover:text-sky-300'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
 
           <div className="flex items-center gap-2.5 shrink-0">
             <PWAInstallButton />
@@ -118,7 +120,7 @@ export const AppShell: React.FC = () => {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-9">
+      <main className="mx-auto w-full max-w-6xl px-4 py-3 sm:px-6 sm:py-6">
         <div className={activeView === 'home' ? 'block' : 'hidden'}>
           <ToolHubView onLaunchTool={handleLaunchTool} />
         </div>
@@ -188,7 +190,11 @@ export const AppShell: React.FC = () => {
         )}
       </main>
 
-      <footer className="mx-auto max-w-6xl px-4 pb-8 pt-2 text-center text-xs text-slate-500 dark:text-slate-400">
+      <footer
+        className={`mx-auto max-w-6xl px-4 text-center text-xs text-slate-500 dark:text-slate-400 ${
+          activeView === 'home' ? 'hidden pb-3 pt-0 sm:block' : 'pb-8 pt-2'
+        }`}
+      >
         100% client-side browser processing · Zero file uploads · Works offline
       </footer>
 

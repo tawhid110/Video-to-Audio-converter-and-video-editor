@@ -1,5 +1,6 @@
 import {FFmpeg} from '@ffmpeg/ffmpeg';
-import {toBlobURL} from '@ffmpeg/util';
+import coreURL from '@ffmpeg/core?url';
+import wasmURL from '@ffmpeg/core/wasm?url';
 import {logFeatureError, logFeatureInfo} from '../utils/logger';
 
 export type FFmpegEngineState = 'idle' | 'loading' | 'ready' | 'error';
@@ -12,11 +13,6 @@ export interface FFmpegRunOptions {
   onProgress?: (ratio: number) => void;
   onLog?: (message: string) => void;
 }
-
-const CORE_CANDIDATES = [
-  'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.13.0/dist/esm',
-  'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm',
-];
 
 class FFmpegService {
   private instance: FFmpeg | null = null;
@@ -64,27 +60,17 @@ class FFmpegService {
   }
 
   private async initializeCore(onStatus?: (message: string) => void): Promise<FFmpeg> {
-    let lastError: unknown;
-    for (const baseURL of CORE_CANDIDATES) {
-      try {
-        onStatus?.('Downloading FFmpeg WebAssembly engine (cached offline after first run)...');
-        const ffmpeg = new FFmpeg();
-        const coreURL = await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript');
-        const wasmURL = await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm');
-        await ffmpeg.load({coreURL, wasmURL});
-        this.instance = ffmpeg;
-        logFeatureInfo('shared/ffmpegService', 'initializeCore', `Loaded core from ${baseURL}`);
-        return ffmpeg;
-      } catch (error) {
-        lastError = error;
-        logFeatureError('shared/ffmpegService', 'initializeCore', error);
-      }
+    onStatus?.('Loading the on-device FFmpeg engine (cached for offline use after first load)...');
+    const ffmpeg = new FFmpeg();
+    try {
+      await ffmpeg.load({coreURL, wasmURL});
+      this.instance = ffmpeg;
+      logFeatureInfo('shared/ffmpegService', 'initializeCore', 'Loaded bundled local FFmpeg core');
+      return ffmpeg;
+    } catch (error) {
+      logFeatureError('shared/ffmpegService', 'initializeCore', error);
+      throw error;
     }
-    throw new Error(
-      `Unable to load FFmpeg WASM core. Connect once to cache the engine offline. (${
-        lastError instanceof Error ? lastError.message : String(lastError)
-      })`,
-    );
   }
 
   async runMultiInputTranscode(options: {
