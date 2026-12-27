@@ -3,6 +3,8 @@ import {Download, Play, Trash2} from 'lucide-react';
 import {EmptyState} from '../../../shared/components/EmptyState';
 import {FileDropzone} from '../../../shared/components/FileDropzone';
 import {ProgressBar} from '../../../shared/components/ProgressBar';
+import {LargeFileWarning} from '../../../shared/components/LargeFileWarning';
+import {ProcessingActions} from '../../../shared/components/ProcessingActions';
 import {formatBytes, formatDuration} from '../../../shared/utils/formatters';
 import {useAudioStudio} from '../hooks/useAudioStudio';
 import type {
@@ -76,7 +78,10 @@ export const AudioStudioView: React.FC<AudioStudioViewProps> = ({preset}) => {
           role="alert"
           className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
         >
-          {errorMessage}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{errorMessage}</span>
+            {track && <ProcessingActions isProcessing={isProcessing} onRetry={convert} />}
+          </div>
         </div>
       )}
 
@@ -91,6 +96,7 @@ export const AudioStudioView: React.FC<AudioStudioViewProps> = ({preset}) => {
             sampleActionLabel={track ? 'Load Sample Audio' : undefined}
             onLoadSample={track ? loadSampleAudio : undefined}
           />
+          {track && <LargeFileWarning files={[track.file]} kind="audio" />}
 
           {track ? (
             <div className="rounded-2xl border border-blue-200/80 bg-white p-5 space-y-5 dark:border-blue-400/12 dark:bg-[#15223b]">
@@ -129,7 +135,14 @@ export const AudioStudioView: React.FC<AudioStudioViewProps> = ({preset}) => {
                 onChangeTrim={updateTrim}
               />
 
-              {isProcessing && <ProgressBar value={progress} label={statusMessage || 'Encoding audio...'} />}
+              {isProcessing && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="min-w-[220px] flex-1">
+                    <ProgressBar value={progress} label={statusMessage || 'Encoding audio...'} />
+                  </div>
+                  <ProcessingActions isProcessing={isProcessing} />
+                </div>
+              )}
 
               {result && !isProcessing && (
                 <div

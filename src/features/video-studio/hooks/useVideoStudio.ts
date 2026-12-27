@@ -1,13 +1,18 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {downloadBlob} from '../../../shared/utils/formatters';
 import {logFeatureError} from '../../../shared/utils/logger';
+import {usePersistentOptions} from '../../../shared/hooks/usePersistentOptions';
+import {beginProcessingJob, getActiveProcessingJobCount, PROCESSING_BUSY_MESSAGE} from '../../../shared/utils/processingJobs';
 import {DEFAULT_VIDEO_OPTIONS} from '../logic';
 import {generateSampleVideoClip, inspectVideoMetadata, processVideoClip} from '../processor';
 import type {VideoLoadedClip, VideoOutputResult, VideoProcessOptions} from '../types';
 
 export function useVideoStudio() {
   const [clip, setClip] = useState<VideoLoadedClip | null>(null);
-  const [options, setOptions] = useState<VideoProcessOptions>(DEFAULT_VIDEO_OPTIONS);
+  const [options, setOptions] = usePersistentOptions<VideoProcessOptions>(
+    'localmedia:video-studio-options',
+    DEFAULT_VIDEO_OPTIONS,
+  );
   const [result, setResult] = useState<VideoOutputResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isGeneratingSample, setIsGeneratingSample] = useState(false);
@@ -62,6 +67,11 @@ export function useVideoStudio() {
 
   const runProcess = useCallback(async () => {
     if (!clip) return;
+    if (getActiveProcessingJobCount() > 0) {
+      setErrorMessage(PROCESSING_BUSY_MESSAGE);
+      return;
+    }
+    const finishJob = beginProcessingJob();
     setIsProcessing(true);
     setProgress(0);
     setErrorMessage(null);
@@ -83,6 +93,7 @@ export function useVideoStudio() {
       setErrorMessage(logFeatureError('video-studio', 'runProcess', error));
     } finally {
       setIsProcessing(false);
+      finishJob();
     }
   }, [clip, options]);
 

@@ -1,6 +1,8 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {downloadBlob} from '../../../shared/utils/formatters';
 import {logFeatureError} from '../../../shared/utils/logger';
+import {usePersistentOptions} from '../../../shared/hooks/usePersistentOptions';
+import {beginProcessingJob, getActiveProcessingJobCount, PROCESSING_BUSY_MESSAGE} from '../../../shared/utils/processingJobs';
 import {exportEntriesAsZip} from '../../../shared/utils/zipExporter';
 import {DEFAULT_IMAGE_OPTIONS, summarizeImageBatch} from '../logic';
 import {convertImageFile, createSampleImageFiles, readImageDimensions} from '../processor';
@@ -8,7 +10,10 @@ import type {ImageConvertOptions, ImageQueueItem} from '../types';
 
 export function useImageStudio() {
   const [items, setItems] = useState<ImageQueueItem[]>([]);
-  const [options, setOptions] = useState<ImageConvertOptions>(DEFAULT_IMAGE_OPTIONS);
+  const [options, setOptions] = usePersistentOptions<ImageConvertOptions>(
+    'localmedia:image-studio-options',
+    DEFAULT_IMAGE_OPTIONS,
+  );
   const [isProcessing, setIsProcessing] = useState(false);
   const [isGeneratingSamples, setIsGeneratingSamples] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -90,45 +95,53 @@ export function useImageStudio() {
   const convertAll = useCallback(async () => {
     const current = itemsRef.current;
     if (current.length === 0) return;
+    if (getActiveProcessingJobCount() > 0) {
+      setErrorMessage(PROCESSING_BUSY_MESSAGE);
+      return;
+    }
 
+    const finishJob = beginProcessingJob();
     setIsProcessing(true);
     setErrorMessage(null);
 
-    for (const item of current) {
-      setItems((prev) =>
-        prev.map((entry) =>
-          entry.id === item.id ? {...entry, status: 'processing', errorMessage: undefined} : entry,
-        ),
-      );
-      try {
-        const result = await convertImageFile(item.file, options);
-        const outputUrl = URL.createObjectURL(result.blob);
-        setItems((prev) =>
-          prev.map((entry) => {
-            if (entry.id !== item.id) return entry;
-            if (entry.outputUrl) URL.revokeObjectURL(entry.outputUrl);
-            return {
-              ...entry,
-              status: 'done',
-              outputBlob: result.blob,
-              outputUrl,
-              outputFilename: result.filename,
-              outputWidth: result.width,
-              outputHeight: result.height,
-            };
-          }),
-        );
-      } catch (error) {
-        const message = logFeatureError('image-studio', 'convertAll', error);
+    try {
+      for (const item of current) {
         setItems((prev) =>
           prev.map((entry) =>
-            entry.id === item.id ? {...entry, status: 'error', errorMessage: message} : entry,
+            entry.id === item.id ? {...entry, status: 'processing', errorMessage: undefined} : entry,
           ),
         );
+        try {
+          const result = await convertImageFile(item.file, options);
+          const outputUrl = URL.createObjectURL(result.blob);
+          setItems((prev) =>
+            prev.map((entry) => {
+              if (entry.id !== item.id) return entry;
+              if (entry.outputUrl) URL.revokeObjectURL(entry.outputUrl);
+              return {
+                ...entry,
+                status: 'done',
+                outputBlob: result.blob,
+                outputUrl,
+                outputFilename: result.filename,
+                outputWidth: result.width,
+                outputHeight: result.height,
+              };
+            }),
+          );
+        } catch (error) {
+          const message = logFeatureError('image-studio', 'convertAll', error);
+          setItems((prev) =>
+            prev.map((entry) =>
+              entry.id === item.id ? {...entry, status: 'error', errorMessage: message} : entry,
+            ),
+          );
+        }
       }
+    } finally {
+      setIsProcessing(false);
+      finishJob();
     }
-
-    setIsProcessing(false);
   }, [options]);
 
   const downloadSingle = useCallback((item: ImageQueueItem) => {

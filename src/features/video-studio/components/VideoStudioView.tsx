@@ -3,6 +3,8 @@ import {Download, Trash2} from 'lucide-react';
 import {EmptyState} from '../../../shared/components/EmptyState';
 import {FileDropzone} from '../../../shared/components/FileDropzone';
 import {ProgressBar} from '../../../shared/components/ProgressBar';
+import {LargeFileWarning} from '../../../shared/components/LargeFileWarning';
+import {ProcessingActions} from '../../../shared/components/ProcessingActions';
 import {formatBytes, formatDuration} from '../../../shared/utils/formatters';
 import {useVideoStudio} from '../hooks/useVideoStudio';
 import type {VideoResolutionScale, VideoSpeedFactor, VideoToolMode} from '../types';
@@ -79,7 +81,10 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({preset}) => {
           role="alert"
           className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
         >
-          {errorMessage}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{errorMessage}</span>
+            {clip && <ProcessingActions isProcessing={isProcessing} onRetry={runProcess} />}
+          </div>
         </div>
       )}
 
@@ -95,6 +100,7 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({preset}) => {
             onLoadSample={clip ? loadSampleClip : undefined}
             sampleBusy={isGeneratingSample}
           />
+          {clip && <LargeFileWarning files={[clip.file]} kind="video" />}
 
           {clip ? (
             <div className="rounded-2xl border border-blue-200/80 bg-white p-5 space-y-5 dark:border-blue-400/12 dark:bg-[#15223b]">
@@ -174,7 +180,14 @@ export const VideoStudioView: React.FC<VideoStudioViewProps> = ({preset}) => {
                 </div>
               </div>
 
-              {isProcessing && <ProgressBar value={progress} label={statusMessage || 'Transcoding video...'} />}
+              {isProcessing && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="min-w-[220px] flex-1">
+                    <ProgressBar value={progress} label={statusMessage || 'Transcoding video...'} />
+                  </div>
+                  <ProcessingActions isProcessing={isProcessing} />
+                </div>
+              )}
 
               {result && !isProcessing && (
                 <div className="border-t border-slate-200 pt-4 space-y-3 dark:border-blue-400/12">

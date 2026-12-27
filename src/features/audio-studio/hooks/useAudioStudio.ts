@@ -1,13 +1,18 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {downloadBlob} from '../../../shared/utils/formatters';
 import {logFeatureError} from '../../../shared/utils/logger';
+import {usePersistentOptions} from '../../../shared/hooks/usePersistentOptions';
+import {beginProcessingJob, getActiveProcessingJobCount, PROCESSING_BUSY_MESSAGE} from '../../../shared/utils/processingJobs';
 import {clampTrimRange, DEFAULT_AUDIO_OPTIONS} from '../logic';
 import {analyzeAudioFile, convertAudioTrack, createSampleAudioFile} from '../processor';
 import type {AudioConvertOptions, AudioLoadedTrack, AudioOutputResult} from '../types';
 
 export function useAudioStudio() {
   const [track, setTrack] = useState<AudioLoadedTrack | null>(null);
-  const [options, setOptions] = useState<AudioConvertOptions>(DEFAULT_AUDIO_OPTIONS);
+  const [options, setOptions] = usePersistentOptions<AudioConvertOptions>(
+    'localmedia:audio-studio-options',
+    DEFAULT_AUDIO_OPTIONS,
+  );
   const [result, setResult] = useState<AudioOutputResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -62,6 +67,11 @@ export function useAudioStudio() {
 
   const convert = useCallback(async () => {
     if (!track) return;
+    if (getActiveProcessingJobCount() > 0) {
+      setErrorMessage(PROCESSING_BUSY_MESSAGE);
+      return;
+    }
+    const finishJob = beginProcessingJob();
     setIsProcessing(true);
     setProgress(0);
     setErrorMessage(null);
@@ -84,6 +94,7 @@ export function useAudioStudio() {
       setErrorMessage(logFeatureError('audio-studio', 'convert', error));
     } finally {
       setIsProcessing(false);
+      finishJob();
     }
   }, [track, options]);
 

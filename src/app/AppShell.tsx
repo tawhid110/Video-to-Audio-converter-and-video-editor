@@ -1,16 +1,39 @@
-import React, {useState} from 'react';
+import React, {Suspense, lazy, useState, useSyncExternalStore} from 'react';
 import {ArrowLeft, Moon, Sun} from 'lucide-react';
-import {AudioMergerView} from '../features/audio-merger';
-import {AudioStudioView} from '../features/audio-studio';
-import {Id3EditorView} from '../features/id3-editor';
-import {ImageStudioView} from '../features/image-studio';
-import {MediaInspectorView} from '../features/media-inspector';
+import {ToolHubView} from '../features/tool-hub';
+import type {ToolLaunchPreset} from '../features/tool-hub';
 import {OfflineBanner, PWAInstallButton} from '../features/pwa';
-import {ToolHubView, type ToolLaunchPreset} from '../features/tool-hub';
-import {VideoMergerView} from '../features/video-merger';
-import {VideoStudioView} from '../features/video-studio';
+import {subscribeToProcessingJobs, getActiveProcessingJobCount} from '../shared/utils/processingJobs';
+import {
+  applyServiceWorkerUpdate,
+  isServiceWorkerUpdateReady,
+  subscribeToServiceWorkerUpdate,
+} from '../features/pwa/update';
+import {logFeatureError} from '../shared/utils/logger';
 import {TOOL_NAV_ITEMS, type ToolId} from './navigation';
 import {useTheme} from './useTheme';
+
+const AudioMergerView = lazy(() =>
+  import('../features/audio-merger').then((module) => ({default: module.AudioMergerView})),
+);
+const AudioStudioView = lazy(() =>
+  import('../features/audio-studio').then((module) => ({default: module.AudioStudioView})),
+);
+const Id3EditorView = lazy(() =>
+  import('../features/id3-editor').then((module) => ({default: module.Id3EditorView})),
+);
+const ImageStudioView = lazy(() =>
+  import('../features/image-studio').then((module) => ({default: module.ImageStudioView})),
+);
+const MediaInspectorView = lazy(() =>
+  import('../features/media-inspector').then((module) => ({default: module.MediaInspectorView})),
+);
+const VideoMergerView = lazy(() =>
+  import('../features/video-merger').then((module) => ({default: module.VideoMergerView})),
+);
+const VideoStudioView = lazy(() =>
+  import('../features/video-studio').then((module) => ({default: module.VideoStudioView})),
+);
 
 type ActiveView = 'home' | ToolId;
 
@@ -24,6 +47,17 @@ export const AppShell: React.FC = () => {
   const [visitedTools, setVisitedTools] = useState<Set<ToolId>>(() => new Set<ToolId>());
   const [launchState, setLaunchState] = useState<LaunchState>({token: 0});
   const {theme, toggleTheme} = useTheme();
+  const activeJobCount = useSyncExternalStore(
+    subscribeToProcessingJobs,
+    getActiveProcessingJobCount,
+    getActiveProcessingJobCount,
+  );
+  const updateReady = useSyncExternalStore(
+    subscribeToServiceWorkerUpdate,
+    isServiceWorkerUpdateReady,
+    isServiceWorkerUpdateReady,
+  );
+  const [updateError, setUpdateError] = useState<string | null>(null);
 
   const currentNav = TOOL_NAV_ITEMS.find((item) => item.id === activeView);
   const topBarItems = TOOL_NAV_ITEMS.filter((item) => item.showInTopBar);
@@ -120,74 +154,111 @@ export const AppShell: React.FC = () => {
         </div>
       </header>
 
+      {updateReady && activeJobCount === 0 && (
+        <div
+          role="status"
+          className="mx-auto mt-3 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-white px-4 py-3 text-xs shadow-sm dark:border-blue-400/20 dark:bg-[#15223b]"
+        >
+          <div>
+            <p className="font-semibold text-slate-800 dark:text-slate-100">An update is ready</p>
+            <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+              Your work is finished. Reload to use the latest version.
+            </p>
+            {updateError && <p className="mt-1 text-red-600 dark:text-red-300">{updateError}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              setUpdateError(null);
+              try {
+                await applyServiceWorkerUpdate();
+              } catch (error) {
+                setUpdateError(logFeatureError('pwa', 'applyUpdate', error));
+              }
+            }}
+            className="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white transition-colors hover:bg-blue-500"
+          >
+            Reload to update
+          </button>
+        </div>
+      )}
+
       <main className="mx-auto w-full max-w-6xl px-4 py-3 sm:px-6 sm:py-6">
         <div className={activeView === 'home' ? 'block' : 'hidden'}>
           <ToolHubView onLaunchTool={handleLaunchTool} />
         </div>
 
-        {visitedTools.has('images') && (
-          <div className={activeView === 'images' ? 'block' : 'hidden'}>
-            <ImageStudioView
-              preset={{
-                format: launchState.preset?.imageFormat,
-                resizeMode: launchState.preset?.imageResizeMode,
-                token: launchState.token,
-              }}
-            />
-          </div>
-        )}
+        <Suspense
+          fallback={
+            <div role="status" className="py-8 text-center text-sm text-slate-500">
+              Loading tool…
+            </div>
+          }
+        >
+          {visitedTools.has('images') && (
+            <div className={activeView === 'images' ? 'block' : 'hidden'}>
+              <ImageStudioView
+                preset={{
+                  format: launchState.preset?.imageFormat,
+                  resizeMode: launchState.preset?.imageResizeMode,
+                  token: launchState.token,
+                }}
+              />
+            </div>
+          )}
 
-        {visitedTools.has('audio') && (
-          <div className={activeView === 'audio' ? 'block' : 'hidden'}>
-            <AudioStudioView
-              preset={{
-                format: launchState.preset?.audioFormat,
-                speed: launchState.preset?.audioSpeed,
-                ringtoneFade: launchState.preset?.audioRingtoneFade,
-                token: launchState.token,
-              }}
-            />
-          </div>
-        )}
+          {visitedTools.has('audio') && (
+            <div className={activeView === 'audio' ? 'block' : 'hidden'}>
+              <AudioStudioView
+                preset={{
+                  format: launchState.preset?.audioFormat,
+                  speed: launchState.preset?.audioSpeed,
+                  ringtoneFade: launchState.preset?.audioRingtoneFade,
+                  token: launchState.token,
+                }}
+              />
+            </div>
+          )}
 
-        {visitedTools.has('audio-merger') && (
-          <div className={activeView === 'audio-merger' ? 'block' : 'hidden'}>
-            <AudioMergerView />
-          </div>
-        )}
+          {visitedTools.has('audio-merger') && (
+            <div className={activeView === 'audio-merger' ? 'block' : 'hidden'}>
+              <AudioMergerView />
+            </div>
+          )}
 
-        {visitedTools.has('video') && (
-          <div className={activeView === 'video' ? 'block' : 'hidden'}>
-            <VideoStudioView
-              preset={{
-                mode: launchState.preset?.videoMode,
-                crf: launchState.preset?.videoCrf,
-                resolution: launchState.preset?.videoResolution,
-                muteAudio: launchState.preset?.videoMuteAudio,
-                speed: launchState.preset?.videoSpeed,
-                token: launchState.token,
-              }}
-            />
-          </div>
-        )}
+          {visitedTools.has('video') && (
+            <div className={activeView === 'video' ? 'block' : 'hidden'}>
+              <VideoStudioView
+                preset={{
+                  mode: launchState.preset?.videoMode,
+                  crf: launchState.preset?.videoCrf,
+                  resolution: launchState.preset?.videoResolution,
+                  muteAudio: launchState.preset?.videoMuteAudio,
+                  speed: launchState.preset?.videoSpeed,
+                  token: launchState.token,
+                }}
+              />
+            </div>
+          )}
 
-        {visitedTools.has('video-merger') && (
-          <div className={activeView === 'video-merger' ? 'block' : 'hidden'}>
-            <VideoMergerView />
-          </div>
-        )}
+          {visitedTools.has('video-merger') && (
+            <div className={activeView === 'video-merger' ? 'block' : 'hidden'}>
+              <VideoMergerView />
+            </div>
+          )}
 
-        {visitedTools.has('id3') && (
-          <div className={activeView === 'id3' ? 'block' : 'hidden'}>
-            <Id3EditorView />
-          </div>
-        )}
+          {visitedTools.has('id3') && (
+            <div className={activeView === 'id3' ? 'block' : 'hidden'}>
+              <Id3EditorView />
+            </div>
+          )}
 
-        {visitedTools.has('inspector') && (
-          <div className={activeView === 'inspector' ? 'block' : 'hidden'}>
-            <MediaInspectorView />
-          </div>
-        )}
+          {visitedTools.has('inspector') && (
+            <div className={activeView === 'inspector' ? 'block' : 'hidden'}>
+              <MediaInspectorView />
+            </div>
+          )}
+        </Suspense>
       </main>
 
       <footer

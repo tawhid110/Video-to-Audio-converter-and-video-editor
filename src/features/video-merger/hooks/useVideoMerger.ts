@@ -1,6 +1,8 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {downloadBlob} from '../../../shared/utils/formatters';
 import {logFeatureError} from '../../../shared/utils/logger';
+import {usePersistentOptions} from '../../../shared/hooks/usePersistentOptions';
+import {beginProcessingJob, getActiveProcessingJobCount, PROCESSING_BUSY_MESSAGE} from '../../../shared/utils/processingJobs';
 import {moveVideoClip} from '../logic';
 import {
   createSampleMergeVideoClips,
@@ -17,7 +19,10 @@ const DEFAULT_OPTIONS: VideoMergeOptions = {
 
 export function useVideoMerger() {
   const [clips, setClips] = useState<VideoMergeClip[]>([]);
-  const [options, setOptions] = useState<VideoMergeOptions>(DEFAULT_OPTIONS);
+  const [options, setOptions] = usePersistentOptions<VideoMergeOptions>(
+    'localmedia:video-merger-options',
+    DEFAULT_OPTIONS,
+  );
   const [result, setResult] = useState<VideoMergeResult | null>(null);
   const [isMerging, setIsMerging] = useState(false);
   const [isGeneratingSamples, setIsGeneratingSamples] = useState(false);
@@ -114,7 +119,12 @@ export function useVideoMerger() {
       setErrorMessage('Add at least 2 video clips to merge.');
       return;
     }
+    if (getActiveProcessingJobCount() > 0) {
+      setErrorMessage(PROCESSING_BUSY_MESSAGE);
+      return;
+    }
 
+    const finishJob = beginProcessingJob();
     setIsMerging(true);
     setProgress(0);
     setErrorMessage(null);
@@ -138,6 +148,7 @@ export function useVideoMerger() {
       );
     } finally {
       setIsMerging(false);
+      finishJob();
     }
   }, [options]);
 

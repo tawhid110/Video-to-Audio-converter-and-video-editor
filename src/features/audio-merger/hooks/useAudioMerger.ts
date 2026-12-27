@@ -1,17 +1,18 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {downloadBlob} from '../../../shared/utils/formatters';
 import {logFeatureError} from '../../../shared/utils/logger';
+import {usePersistentOptions} from '../../../shared/hooks/usePersistentOptions';
+import {beginProcessingJob, getActiveProcessingJobCount, PROCESSING_BUSY_MESSAGE} from '../../../shared/utils/processingJobs';
 import {calculateMergedDuration, moveItemInList} from '../logic';
 import {createSampleMergeAudioFiles, inspectMergeAudioFile, mergeAudioTracks} from '../processor';
 import type {AudioMergeOptions, AudioMergeResult, AudioMergeTrack} from '../types';
 
 export function useAudioMerger() {
   const [tracks, setTracks] = useState<AudioMergeTrack[]>([]);
-  const [options, setOptions] = useState<AudioMergeOptions>({
-    format: 'wav',
-    gapSeconds: 0,
-    outputName: 'merged-audio',
-  });
+  const [options, setOptions] = usePersistentOptions<AudioMergeOptions>(
+    'localmedia:audio-merger-options',
+    {format: 'wav', gapSeconds: 0, outputName: 'merged-audio'},
+  );
   const [result, setResult] = useState<AudioMergeResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -69,6 +70,11 @@ export function useAudioMerger() {
       setErrorMessage('Add at least 2 tracks to merge.');
       return;
     }
+    if (getActiveProcessingJobCount() > 0) {
+      setErrorMessage(PROCESSING_BUSY_MESSAGE);
+      return;
+    }
+    const finishJob = beginProcessingJob();
     setIsProcessing(true);
     setProgress(0);
     setErrorMessage(null);
@@ -88,6 +94,7 @@ export function useAudioMerger() {
       setErrorMessage(logFeatureError('audio-merger', 'mergeAll', error));
     } finally {
       setIsProcessing(false);
+      finishJob();
     }
   }, [tracks, options]);
 

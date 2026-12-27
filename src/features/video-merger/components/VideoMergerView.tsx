@@ -3,6 +3,8 @@ import {ArrowDown, ArrowUp, Download, Film, Layers, Trash2} from 'lucide-react';
 import {EmptyState} from '../../../shared/components/EmptyState';
 import {FileDropzone} from '../../../shared/components/FileDropzone';
 import {ProgressBar} from '../../../shared/components/ProgressBar';
+import {LargeFileWarning} from '../../../shared/components/LargeFileWarning';
+import {ProcessingActions} from '../../../shared/components/ProcessingActions';
 import {formatBytes, formatDuration} from '../../../shared/utils/formatters';
 import {calculateTotalVideoDuration} from '../logic';
 import {useVideoMerger} from '../hooks/useVideoMerger';
@@ -74,13 +76,19 @@ export const VideoMergerView: React.FC = () => {
         onLoadSample={clips.length > 0 ? loadSampleClips : undefined}
         sampleBusy={isGeneratingSamples}
       />
+      {clips.length > 0 && (
+        <LargeFileWarning files={clips.map((clip) => clip.file)} kind="video" />
+      )}
 
       {errorMessage && (
         <div
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
         >
-          {errorMessage}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{errorMessage}</span>
+            {clips.length >= 2 && <ProcessingActions isProcessing={isMerging} onRetry={runMerge} />}
+          </div>
         </div>
       )}
 
@@ -235,10 +243,13 @@ export const VideoMergerView: React.FC = () => {
             </button>
 
             {(isMerging || progress > 0) && (
-              <ProgressBar
-                value={progress}
-                label={statusMessage || (isMerging ? 'Merging with FFmpeg WASM' : 'Complete')}
-              />
+              <div className="space-y-2">
+                <ProgressBar
+                  value={progress}
+                  label={statusMessage || (isMerging ? 'Merging with FFmpeg WASM' : 'Complete')}
+                />
+                {isMerging && <ProcessingActions isProcessing={isMerging} />}
+              </div>
             )}
 
             {result && (

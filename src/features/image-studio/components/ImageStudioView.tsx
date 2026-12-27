@@ -1,6 +1,8 @@
 import React, {useEffect} from 'react';
 import {EmptyState} from '../../../shared/components/EmptyState';
 import {FileDropzone} from '../../../shared/components/FileDropzone';
+import {LargeFileWarning} from '../../../shared/components/LargeFileWarning';
+import {ProcessingActions} from '../../../shared/components/ProcessingActions';
 import {formatBytes, formatSavingsDelta} from '../../../shared/utils/formatters';
 import {useImageStudio} from '../hooks/useImageStudio';
 import type {ImageOutputFormat, ResizeMode} from '../types';
@@ -81,7 +83,12 @@ export const ImageStudioView: React.FC<ImageStudioViewProps> = ({preset}) => {
           role="alert"
           className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
         >
-          {errorMessage}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{errorMessage}</span>
+            {items.some((item) => item.status === 'error') && (
+              <ProcessingActions isProcessing={isProcessing} onRetry={convertAll} />
+            )}
+          </div>
         </div>
       )}
 
@@ -97,6 +104,9 @@ export const ImageStudioView: React.FC<ImageStudioViewProps> = ({preset}) => {
             onLoadSample={items.length > 0 ? loadSamplePack : undefined}
             sampleBusy={isGeneratingSamples}
           />
+          {items.length > 0 && (
+            <LargeFileWarning files={items.map((item) => item.file)} kind="image" />
+          )}
 
           {items.length > 0 ? (
             <ImageQueueList
@@ -125,6 +135,7 @@ export const ImageStudioView: React.FC<ImageStudioViewProps> = ({preset}) => {
           onConvertAll={convertAll}
           onDownloadZip={downloadZip}
         />
+        {isProcessing && <ProcessingActions isProcessing={isProcessing} />}
       </div>
     </div>
   );

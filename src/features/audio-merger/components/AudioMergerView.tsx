@@ -3,6 +3,8 @@ import {ArrowDown, ArrowUp, Download, Layers, Trash2} from 'lucide-react';
 import {EmptyState} from '../../../shared/components/EmptyState';
 import {FileDropzone} from '../../../shared/components/FileDropzone';
 import {ProgressBar} from '../../../shared/components/ProgressBar';
+import {LargeFileWarning} from '../../../shared/components/LargeFileWarning';
+import {ProcessingActions} from '../../../shared/components/ProcessingActions';
 import {formatBytes, formatDuration} from '../../../shared/utils/formatters';
 import {useAudioMerger} from '../hooks/useAudioMerger';
 import type {AudioMergeFormat} from '../types';
@@ -50,7 +52,10 @@ export const AudioMergerView: React.FC = () => {
           role="alert"
           className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
         >
-          {errorMessage}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{errorMessage}</span>
+            {tracks.length >= 2 && <ProcessingActions isProcessing={isProcessing} onRetry={mergeAll} />}
+          </div>
         </div>
       )}
 
@@ -65,6 +70,9 @@ export const AudioMergerView: React.FC = () => {
             sampleActionLabel={tracks.length > 0 ? 'Add 2 Sample Tracks' : undefined}
             onLoadSample={tracks.length > 0 ? loadSampleTracks : undefined}
           />
+          {tracks.length > 0 && (
+            <LargeFileWarning files={tracks.map((track) => track.file)} kind="audio" />
+          )}
 
           {tracks.length > 0 ? (
             <div className="rounded-2xl border border-blue-200/80 bg-white overflow-hidden dark:border-blue-400/12 dark:bg-[#15223b]">
@@ -129,7 +137,12 @@ export const AudioMergerView: React.FC = () => {
 
               {isProcessing && (
                 <div className="border-t border-slate-200 px-5 py-4 dark:border-blue-400/12">
-                  <ProgressBar value={progress} label={statusMessage || 'Merging tracks...'} />
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="min-w-[220px] flex-1">
+                      <ProgressBar value={progress} label={statusMessage || 'Merging tracks...'} />
+                    </div>
+                    <ProcessingActions isProcessing={isProcessing} />
+                  </div>
                 </div>
               )}
 

@@ -20,6 +20,9 @@ class FFmpegService {
   private runQueue: Promise<void> = Promise.resolve();
   private state: FFmpegEngineState = 'idle';
   private listeners = new Set<(state: FFmpegEngineState) => void>();
+  private active = false;
+  private cancelRequested = false;
+  private activeListeners = new Set<(active: boolean) => void>();
 
   getState(): FFmpegEngineState {
     return this.state;
@@ -31,6 +34,32 @@ class FFmpegService {
     return () => {
       this.listeners.delete(listener);
     };
+  }
+
+  isActive(): boolean {
+    return this.active;
+  }
+
+  subscribeActive(listener: (active: boolean) => void): () => void {
+    this.activeListeners.add(listener);
+    listener(this.active);
+    return () => this.activeListeners.delete(listener);
+  }
+
+  cancelCurrentJob(): boolean {
+    if (!this.active || !this.instance) return false;
+    this.cancelRequested = true;
+    this.instance.terminate();
+    this.instance = null;
+    this.loadPromise = null;
+    this.setState('idle');
+    this.setActive(false);
+    return true;
+  }
+
+  private setActive(active: boolean): void {
+    this.active = active;
+    this.activeListeners.forEach((listener) => listener(active));
   }
 
   private setState(next: FFmpegEngineState): void {
@@ -85,6 +114,8 @@ class FFmpegService {
 
     const job = this.runQueue.then(async () => {
       const ffmpeg = await this.ensureLoaded(options.onLog);
+      this.cancelRequested = false;
+      this.setActive(true);
       const handleProgress = ({progress}: {progress: number}) => {
         const clamped = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
         options.onProgress?.(clamped);
@@ -108,8 +139,10 @@ class FFmpegService {
         resultData = typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw);
         options.onProgress?.(1);
       } catch (error) {
-        caughtError = error;
-        logFeatureError('shared/ffmpegService', 'runMultiInputTranscode', error);
+        caughtError = this.cancelRequested ? new Error('Processing was cancelled.') : error;
+        if (!this.cancelRequested) {
+          logFeatureError('shared/ffmpegService', 'runMultiInputTranscode', error);
+        }
       } finally {
         ffmpeg.off('progress', handleProgress);
         ffmpeg.off('log', handleLog);
@@ -117,6 +150,8 @@ class FFmpegService {
           await ffmpeg.deleteFile(input.name).catch(() => undefined);
         }
         await ffmpeg.deleteFile(options.outputName).catch(() => undefined);
+        this.setActive(false);
+        this.cancelRequested = false;
       }
     });
 
